@@ -24,8 +24,16 @@
   h2 { font-size: 19px; line-height: 1.45; flex: 1; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
   .tag { font-size: 12px; color: #7ea6e0; border: 1px solid #24344f; background: #101827; padding: 4px 9px; border-radius: 8px; }
-  .body { background: #0c0f16; border: 1px solid #1e2534; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; max-height: 300px; overflow-y: auto; color: #d5dae6; }
+  .body { background: #0c0f16; border: 1px solid #1e2534; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.75; max-height: 300px; overflow-y: auto; color: #d5dae6; }
   .body.open { max-height: none; }
+  .body p { margin-bottom: 10px; white-space: pre-wrap; }
+  .body h3 { font-size: 16px; margin: 16px 0 8px; color: #fff; }
+  .body table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 13px; }
+  .body th, .body td { border: 1px solid #2b3448; padding: 7px 10px; text-align: left; }
+  .body th { background: #171d2b; color: #c6ccdb; }
+  .body .red { color: #ff7a7a; font-weight: 600; }
+  .body .blue { color: #7ab8ff; font-weight: 600; }
+  .body .img-slot { background: #141926; border: 1px dashed #3d4a66; border-radius: 8px; padding: 8px 12px; color: #9db8e8; font-size: 12px; margin: 10px 0; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   .btn { background: #171d2b; color: #dbe1ee; border: 1px solid #2b3448; border-radius: 10px; padding: 9px 16px; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; }
   .btn:hover { border-color: #3d4a66; }
@@ -53,6 +61,38 @@ function copyText(t, label) {
     toast.classList.add("show");
     setTimeout(() => toast.classList.remove("show"), 1500);
   });
+}
+function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function inline(s) {
+  return esc(s)
+    .replace(/\[빨강\](.*?)\[\/빨강\]/g, '<span class="red">$1</span>')
+    .replace(/\[파랑\](.*?)\[\/파랑\]/g, '<span class="blue">$1</span>')
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+}
+function renderBody(text) {
+  const lines = text.split("\n");
+  let html = "", i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(ln) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])) {
+      const head = ln.split("|").slice(1, -1).map(c => c.trim());
+      i += 2;
+      let rows = "";
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        const cells = lines[i].split("|").slice(1, -1).map(c => c.trim());
+        rows += "<tr>" + cells.map(c => `<td>${inline(c)}</td>`).join("") + "</tr>";
+        i++;
+      }
+      html += "<table><tr>" + head.map(c => `<th>${inline(c)}</th>`).join("") + "</tr>" + rows + "</table>";
+      continue;
+    }
+    if (ln.startsWith("## ")) { html += `<h3>${inline(ln.slice(3))}</h3>`; i++; continue; }
+    if (/^\[이미지 \d+/.test(ln.trim())) { html += `<div class="img-slot">${esc(ln.trim())}</div>`; i++; continue; }
+    if (ln.trim() === "") { i++; continue; }
+    html += `<p>${inline(ln)}</p>`;
+    i++;
+  }
+  return html;
 }
 function render() {
   const list = document.getElementById("list");
@@ -82,7 +122,7 @@ function render() {
       </div>`;
     card.querySelector("h2").textContent = d.title;
     const bodyEl = card.querySelector(".body");
-    bodyEl.textContent = d.body;
+    bodyEl.innerHTML = renderBody(d.body);
     card.querySelector('[data-act="title"]').onclick = () => copyText(d.title, "제목");
     card.querySelector('[data-act="tags"]').onclick = () => copyText(d.tags.join(" "), "태그");
     card.querySelector('[data-act="body"]').onclick = () => copyText(d.body, "본문");
