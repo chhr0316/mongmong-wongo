@@ -188,7 +188,7 @@ function render() {
     const bodyEl = card.querySelector(".body");
     bodyEl.innerHTML = renderBody(d.body);
     card.querySelector('[data-act="title"]').onclick = () => copyText(d.title, "제목");
-    card.querySelector('[data-act="tags"]').onclick = () => copyText(d.tags.join(" "), "태그");
+    card.querySelector('[data-act="tags"]').onclick = () => copyText(d.tags.map(x => x.replace(/^#/, "")).join(", "), "태그 " + d.tags.length + "개");
     card.querySelector('[data-act="body"]').onclick = () => copyRich(naverHtml(d.body), plainBody(d.body), "본문");
     card.querySelector('[data-act="all"]').onclick = () => copyText(plainBody(d.body), "본문 글자");
     const tg = card.querySelector('[data-act="toggle"]');
